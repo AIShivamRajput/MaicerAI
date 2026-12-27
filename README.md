@@ -38,7 +38,7 @@ Requirements:
 - Internet connection for installation and initial model downloads.
 - Working microphone.
 - Approximately 3–4 GB RAM may be needed for model inference, depending on context size and runtime configuration.
-- 6-8 GB system RAM is a practical starting recommendation, not a tested minimum.
+- 6-8 GB system RAM is a practical starting recommendation.
 - GPU not required.
 
 Open PowerShell as your normal user and run:
@@ -119,4 +119,4 @@ The application source is licensed under the "MIT License" (./LICENSE). Whisper 
 
 ---
 
-Built to make coding and everyday computer work more natural through voice.
+Built to make coding fun. Shipping everyday. 
