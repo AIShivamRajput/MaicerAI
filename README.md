@@ -1,262 +1,122 @@
-<div align="center">
+Maicer
 
-# 🎙️ Maicer
+Code At The Speed Of Thought. 
+Fastest way to turn code logic into complete code in your favourite apps.
 
-### Speak your code. Get it in your editor.
+Maicer is a local-first Windows voice-to-code assistant that turns your speech into code, terminal commands, and clean text.
 
-**A local-first voice-to-code assistant for Windows.**
-Hold a key, describe what you want, release. Maicer writes it into the app you're already using.
+Simply hold Right Ctrl, speak naturally, and release. Maicer understands the context of your active application, processes your speech, and pastes the result wherever you're working.
 
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white)](#-installation)
-[![License](https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge)](LICENSE)
-[![Local](https://img.shields.io/badge/runs-100%25%20local-8A2BE2?style=for-the-badge)](#-privacy)
-[![Status](https://img.shields.io/badge/status-early%20release-orange?style=for-the-badge)](#-project-status)
+Features
 
-[**Quick Start**](#-quick-start) · [**Features**](#-features) · [**Privacy**](#-privacy) · [**Install**](#-installation) · [**Contribute**](#-contributing)
+- Voice-to-Code: Generate code using natural speech.
+- Smart Routing: Automatically detects code editors, terminals, and ordinary applications.
+- Voice Refactoring: Select existing code, describe your changes, and let Maicer rewrite it.
+- Clean Dictation: Automatically cleans up punctuation, filler words, and formatting.
+- Terminal Commands: Generate commands directly through speech.
+- Local AI: Whisper and Qwen process your speech and text on your device.
+- System Tray: Configure hotkeys, microphone, models, indicator, or exit Maicer.
+- Streaming: See live transcription and code as it is generated.
+- Custom Models: Select a larger local Qwen model or an OpenAI-compatible endpoint.
+- Speech Fallback: Supports faster-whisper when the primary C++ backend is unavailable.
 
-<br>
+How It Works
 
-<img src="docs/demo.gif" alt="Maicer demo: holding Right Ctrl, speaking a request, and code appearing in the editor" width="800">
+1. Hold Right Ctrl and start speaking.
+2. Release the key to finish recording.
+3. Whisper transcribes your speech locally.
+4. Qwen2.5-Coder processes your request based on the active application.
+5. Maicer pastes the result into your application.
 
-</div>
+If you have selected text, Maicer can also use your spoken instruction to refactor it.
 
----
+Installation
 
-## ✨ Why Maicer?
+Requirements:
 
-| | |
-|---|---|
-| 🔒 **Local by default** | Speech recognition and code generation run on your PC. No cloud, no API keys. |
-| 🧠 **Context-aware** | Detects code editors, terminals, and regular apps and responds accordingly. |
-| ✏️ **Voice refactoring** | Select code, say what should change, and Maicer rewrites it in place. |
-| 🧹 **Clean dictation** | Removes filler words and fixes punctuation so plain text reads naturally. |
-| 🛡️ **Safe by design** | Terminal commands are pasted for you to review. They are never executed automatically. |
+- Windows 10/11 
+- Internet connection for installation and initial model downloads.
+- Working microphone.
+- Approximately 3–4 GB RAM may be needed for model inference, depending on context size and runtime configuration.
+- 6-8 GB system RAM is a practical starting recommendation.
+- GPU not required.
 
----
+Open PowerShell as your normal user and run:
 
-## 🚀 Quick Start
-
-```mermaid
-flowchart LR
-    A["🎤 Hold<br/><b>Right Ctrl</b>"] --> B["🗣️ Speak<br/>naturally"]
-    B --> C["⏹️ Release<br/>the key"]
-    C --> D["📝 Whisper<br/>transcribes locally"]
-    D --> E["🤖 Qwen2.5-Coder<br/>generates the result"]
-    E --> F["📋 Pasted into<br/>your active app"]
-
-    style A fill:#8A2BE2,color:#fff,stroke:none
-    style F fill:#2ea44f,color:#fff,stroke:none
-```
-
-1. **Install** Maicer (see [Installation](#-installation)).
-2. **Open** any editor, terminal, or text field.
-3. **Hold `Right Ctrl`**, say what you want, and **release**.
-4. **Review** the result, then keep coding.
-
-> 💡 **Try this:** Open a Python file, hold `Right Ctrl`, and say *"write a function that reads a CSV and returns the rows as dictionaries."*
-
----
-
-## 🎯 Modes
-
-Maicer has three ways to listen. Switch between them from the system tray.
-
-| Mode | How to use it | What it does |
-|---|---|---|
-| **Smart Routing** *(default for `Right Ctrl`)* | Hold `Right Ctrl` | Picks code generation or plain text based on the active app and your spoken trigger words. |
-| **Code Mode** | Hold `Right Alt` | Always generates code. Spoken trigger words are ignored. |
-| **Plain Dictation** | Tray → *Plain Dictation* | Pastes your raw words, no AI processing. Fast and simple. |
-
-**Language detection:** Maicer reads the active window title and file extension to pick a language. Say *"in Python"* or *"in Rust"* to override it.
-
-**Follow-ups:** While holding Code Mode, a follow-up instruction replaces the last inserted block, so you can iterate by voice.
-
----
-
-## 🪄 Features
-
-<details open>
-<summary><b>Voice-to-Code</b></summary>
-
-Describe logic in plain speech and get working code in your editor, in the language your file uses.
-
-</details>
-
-<details open>
-<summary><b>Voice Refactoring</b></summary>
-
-1. Select the code you want to change.
-2. Hold `Right Ctrl` and describe the change.
-3. Release. The selection is replaced with the rewritten version.
-
-Selection detection is turned off in terminals so a running command is never interrupted.
-
-</details>
-
-<details open>
-<summary><b>Terminal Commands</b></summary>
-
-Say what you need, such as *"list all files larger than 100 MB"*, and the command is pasted at your prompt. You decide whether to run it.
-
-</details>
-
-<details>
-<summary><b>Live Streaming</b></summary>
-
-Watch transcription and generated code appear as they are produced.
-
-</details>
-
-<details>
-<summary><b>Undo and Replay</b></summary>
-
-- **Undo** the last paste with a configurable shortcut.
-- **Re-run** the most recent audio with a configurable shortcut.
-
-</details>
-
-<details>
-<summary><b>Custom Models</b></summary>
-
-- Choose a larger local Qwen model for better output, at the cost of more RAM.
-- Or point Maicer at any **OpenAI-compatible endpoint** if you prefer a server you control.
-
-</details>
-
-<details>
-<summary><b>System Tray Controls</b></summary>
-
-Switch modes, select your microphone, pick model sizes, change the indicator style, or exit from the tray menu. Hotkeys are configurable in **Settings**.
-
-</details>
-
----
-
-## 🔒 Privacy
-
-Maicer is built around one rule: **your speech and code stay on your machine unless you choose otherwise.**
-
-| Component | Where it runs | Notes |
-|---|---|---|
-| 🎙️ **Whisper** (speech) | Local | Handles all speech recognition on-device. |
-| 🤖 **Qwen2.5-Coder** (code) | Local | Used unless you configure an OpenAI-compatible endpoint. |
-| 🌐 **Optional endpoint** | Your choice | Receives only the prompts and transcripts needed for inference. The API key is stored with **Windows DPAPI**. |
-| 🎧 **Audio** | — | Recordings are not saved to a library. |
-
-**Internet is needed only for** installation, dependencies, and first-time model downloads.
-
-Models are stored in `%LOCALAPPDATA%\Maicer\models`.
-
----
-
-## 📦 Installation
-
-### Requirements
-
-| | Minimum | Recommended |
-|---|---|---|
-| **OS** | Windows 10 | Windows 11 |
-| **RAM** | 6 GB | 8 GB or more |
-| **GPU** | Not required | — |
-| **Microphone** | Any working mic | — |
-| **Disk** | Enough for model downloads | — |
-| **Network** | Required for first setup | — |
-
-### Option 1: One-line installer *(recommended)*
-
-Open **PowerShell** as your normal user (not as administrator) and run:
-
-```powershell
 $ErrorActionPreference='Stop'; Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; $installer=Join-Path $env:TEMP ('maicer-install-'+[guid]::NewGuid().ToString('N')+'.ps1'); try { Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/AIShivamRajput/Maicer-First-Version/main/install.ps1' -OutFile $installer; & $installer } finally { Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue }
-```
 
-The installer will:
-- Download Maicer to `%USERPROFILE%\Maicer`
-- Set up Python and dependencies
-- Create Desktop and Start Menu shortcuts
-- Launch the app
+The installer automatically downloads Maicer, prepares Python and dependencies, creates Desktop and Start Menu shortcuts, and launches the application.
 
-On first launch, Maicer downloads its AI models. This can take a while.
+On first launch, Maicer downloads its AI models. This requires an internet connection and may take some time.
 
-<details>
-<summary><b>Want to read the script first?</b></summary>
+The installer uses "%USERPROFILE%\Maicer". Existing installations and models in "%USERPROFILE%\VoxCode" are detected as a fallback.
 
-Open [`install.ps1`](https://github.com/AIShivamRajput/Maicer-First-Version/blob/main/install.ps1) in your browser before running anything. It is plain PowerShell.
+Prefer manual installation? "Download the repository ZIP" (https://github.com/AIShivamRajput/Maicer-First-Version).
 
-</details>
+Using Maicer
 
-### Option 2: Manual install
+Push-to-Talk Modes
 
-1. [Download the repository ZIP](https://github.com/AIShivamRajput/Maicer-First-Version/archive/refs/heads/main.zip).
-2. Extract it to a folder of your choice.
-3. Follow the setup steps in [`docs/manual-install.md`](docs/manual-install.md).
+- Hold Right Ctrl for Plain Dictation.
+- Hold Right Alt for Code Mode, which bypasses spoken trigger words.
+- Switch Right Ctrl to Smart Routing from the tray menu. Smart Routing chooses code generation based on the active application and spoken trigger words.
+- Hotkeys and action shortcuts can be changed in the tray's Settings window.
 
-> 🔁 **Upgrading from VoxCode?** Existing installs in `%USERPROFILE%\VoxCode` and their models are detected automatically.
+Maicer uses the active window title and file extension to choose a programming language. Spoken overrides such as "in Python" take precedence. While holding Code Mode, a follow-up instruction can replace Maicer's last inserted block. The configured shortcuts can undo the last paste or re-run the most recent audio.
 
----
+Voice Refactoring
 
-## ⚙️ Configuration
+1. Select the code or text you want to modify.
+2. Hold Right Ctrl and describe the changes.
+3. Release the key.
 
-Open **Settings** from the tray icon to change:
+Maicer processes your selection and replaces it with the result.
 
-- Push-to-talk keys (default: `Right Ctrl` for dictation, `Right Alt` for Code Mode)
-- Microphone
-- Whisper model size: `tiny.en`, `base.en`, or `small.en`
-- Qwen model tier
-- Indicator style
-- Undo and replay shortcuts
+Selection detection is disabled in recognized terminal applications to avoid interrupting running commands.
 
----
+Plain Dictation Mode
 
-## ⚠️ Limitations
+Use the system-tray menu to switch Right Ctrl between Smart Routing and Plain Dictation, or open Settings to configure hotkeys, microphone, Whisper size, Qwen tier, and indicator style.
 
-- **English only** for speech recognition.
-- **Generated code can contain errors.** Always review before running or committing it.
-- **Terminal commands are never executed automatically.**
-- **Rich clipboard formats** (images, styled text) may not be preserved during paste.
+Plain Dictation bypasses Qwen for ordinary speech and uses the raw Whisper transcription. Selected-text refactoring still uses Qwen.
 
----
+Privacy
 
-## 🧭 Project Status
+By default, your speech stays on your device.
 
-Maicer is an **early release**. The core app and installer are implemented, but full end-to-end testing across Windows versions and third-party apps is still in progress.
+- Whisper handles speech recognition locally.
+- Qwen handles code generation and text processing locally unless an OpenAI-compatible endpoint is configured.
+- The optional endpoint receives prompts and transcripts needed for inference. Its API key is stored using Windows DPAPI.
+- Audio is not stored as a recording library.
+- Internet access is needed for installation, dependencies, and model downloads.
 
-**Help us test:** Try it in your editor or terminal and [report what works and what doesn't](https://github.com/AIShivamRajput/Maicer-First-Version/issues). Bug reports with your Windows version and steps to reproduce are the most useful.
+Models are stored locally in:
 
-### Roadmap
+%LOCALAPPDATA%\Maicer\models
 
-- [ ] Windows end-to-end test matrix (Windows 10 and 11, common editors and terminals)
-- [ ] One-click `.exe` installer on the Releases page
-- [ ] Improved app-specific integrations
-- [ ] Additional speech languages
+Limitations
 
----
+- English speech recognition only (selectable tiny.en, base.en, or small.en models).
+- Push-to-talk keys and microphone input are configurable in Settings.
+- No GPU support is required or configured.
+- Generated code and commands may contain errors; always review them.
+- Terminal commands are pasted, never executed automatically.
+- Rich and non-text clipboard formats are not guaranteed to be preserved.
 
-## 🤝 Contributing
+Project status: The source code and installer are implemented, but complete Windows end-to-end testing has not yet been performed. Windows compatibility and application integrations still need validation.
 
-Contributions of all sizes are welcome.
+Contributing & Bug Reports
 
-1. **Star** the repo to follow progress.
-2. **Test** on your setup and open an issue with details.
-3. **Fix** something from the [good first issue](https://github.com/AIShivamRajput/Maicer-First-Version/labels/good%20first%20issue) list.
-4. **Suggest** a feature in Discussions or an issue.
+Found a bug or want to help test Maicer?
 
-Please include your Windows version, reproduction steps, and relevant error messages. **Don't share private code or sensitive recordings in issues.**
+"Report an issue on GitHub" (https://github.com/AIShivamRajput/Maicer-First-Version/issues).
+
+Please include your Windows version, reproduction steps, and any relevant error messages. Avoid sharing private code or sensitive recordings.
+
+License
+
+The application source is licensed under the "MIT License" (./LICENSE). Whisper and Qwen models have separate licenses and terms.
 
 ---
 
-## 📄 License
-
-Maicer's source code is released under the [MIT License](LICENSE).
-
-Whisper and Qwen models are distributed under their own licenses. Check each model's terms before commercial use.
-
----
-
-<div align="center">
-
-**Built to make coding fun. Shipping everyday.**
-
-If Maicer saves you typing, consider giving it a ⭐
-
-</div>
+Built to make coding fun. Shipping everyday. 
