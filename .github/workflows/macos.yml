@@ -1,0 +1,62 @@
+name: macOS builds
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build macOS (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: x86_64
+          - runner: macos-15
+            arch: arm64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Build app and disk image
+        run: bash scripts/build_macos.sh
+      - name: Verify build architecture
+        run: test "$(uname -m)" = "${{ matrix.arch }}"
+      - name: Verify app bundle metadata
+        run: |
+          test -d dist/Maicer.app
+          /usr/libexec/PlistBuddy -c "Print :NSMicrophoneUsageDescription" dist/Maicer.app/Contents/Info.plist
+          codesign --verify --deep --strict dist/Maicer.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Maicer-macos-${{ matrix.arch }}
+          path: |
+            dist/Maicer-macos-${{ matrix.arch }}.dmg
+            dist/Maicer-macos-${{ matrix.arch }}.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Maicer-macos-*
+          path: release-assets
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-assets/*.dmg
+            release-assets/*.zip

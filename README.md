@@ -3,7 +3,7 @@ Maicer
 Speak in plain english. Get the full code. 
 Fastest way to turn code logic into complete code in your favourite apps.
 
-Maicer is a local-first Windows voice-to-code assistant that turns your speech into code, terminal commands, and clean text.
+Maicer is a local-first desktop voice-to-code assistant for Windows and macOS that turns your speech into code, terminal commands, and clean text.
 
 Simply hold Right Ctrl, speak naturally, and release. Maicer understands the context of your active application, processes your speech, and pastes the result wherever you're working.
 
@@ -15,7 +15,7 @@ Features
 - Clean Dictation: Automatically cleans up punctuation, filler words, and formatting.
 - Terminal Commands: Generate commands directly through speech.
 - Local AI: Whisper and Qwen process your speech and text on your device.
-- System Tray: Configure hotkeys, microphone, models, indicator, or exit Maicer.
+- System Tray / menu bar: Configure hotkeys, microphone, models, indicator, or exit Maicer.
 - Streaming: See live transcription and code as it is generated.
 - Custom Models: Select a larger local Qwen model or an OpenAI-compatible endpoint.
 - Speech Fallback: Supports faster-whisper when the primary C++ backend is unavailable.
@@ -34,12 +34,14 @@ Installation
 
 Requirements:
 
-- Windows 10/11 
+- Windows 10/11 or a Mac with Apple silicon or an Intel processor
 - Internet connection for installation and initial model downloads.
 - Working microphone.
 - Approximately 3–4 GB RAM may be needed for model inference, depending on context size and runtime configuration.
 - 6-8 GB system RAM is a practical starting recommendation, not a tested minimum.
 - GPU not required.
+
+### Windows
 
 Open PowerShell as your normal user and run:
 
@@ -49,9 +51,47 @@ The installer automatically downloads Maicer, prepares Python and dependencies, 
 
 On first launch, Maicer downloads its AI models. This requires an internet connection and may take some time.
 
-The installer uses "%USERPROFILE%\Maicer". Existing installations and models in "%USERPROFILE%\VoxCode" are detected as a fallback.
+### macOS
 
-Prefer manual installation? "Download the repository ZIP" (https://github.com/AIShivamRajput/Maicer-First-Version).
+Build and run the development version from a Mac (Intel or Apple silicon):
+
+```sh
+git clone https://github.com/AIShivamRajput/Maicer-First-Version.git
+cd Maicer-First-Version
+git switch mac-under-development
+```
+
+Install the prerequisites. If Xcode Command Line Tools are not already installed, run the first command and approve the macOS installer prompt. `uv` manages the project's Python 3.12 environment.
+
+```sh
+xcode-select --install
+curl --fail --location --silent --show-error https://astral.sh/uv/install.sh | sh
+```
+
+Build the app and its disk image:
+
+```sh
+bash scripts/build_macos.sh
+```
+
+The build uses Python 3.12, installs the project dependencies, and creates `dist/Maicer.app` plus architecture-specific `.dmg` and `.zip` files under `dist/`. It must be run on macOS. Start the app with:
+
+```sh
+open dist/Maicer.app
+```
+
+On first use, Maicer downloads its speech and code models, so an internet connection is required. The first time you hold a recording hotkey, allow Microphone access. Maicer also needs Accessibility permission for global hotkeys, selected-text reading, and text insertion; if needed, enable it under System Settings > Privacy & Security > Accessibility and restart the app. Microphone permission can be managed under System Settings > Privacy & Security > Microphone.
+
+**Troubleshooting**
+
+- If Xcode Command Line Tools are missing, run `xcode-select --install`, approve the prompt, then retry the build.
+- If the build says `uv` is missing after installation, open a new Terminal window and run `uv --version`; make sure `uv` is on your `PATH` before retrying.
+- The optional `pywhispercpp` backend may fail to build; the build script automatically retries without it and uses the `faster-whisper` fallback.
+- The app is ad-hoc signed, not notarized. If Gatekeeper blocks it, Control-click `Maicer.app` and choose Open.
+- If recording or hotkeys do not work, check the corresponding Microphone or Accessibility permission above.
+- Initial model downloads need an internet connection; if they fail, check the connection and restart Maicer.
+
+Windows installs to `%USERPROFILE%\Maicer` (and detects existing models under `%USERPROFILE%\VoxCode` as a fallback). macOS settings and models are stored in `~/Library/Application Support/Maicer`; optional endpoint API keys are stored in the macOS Keychain.
 
 Using Maicer
 
@@ -86,13 +126,15 @@ By default, your speech stays on your device.
 
 - Whisper handles speech recognition locally.
 - Qwen handles code generation and text processing locally unless an OpenAI-compatible endpoint is configured.
-- The optional endpoint receives prompts and transcripts needed for inference. Its API key is stored using Windows DPAPI.
+- The optional endpoint receives prompts and transcripts needed for inference. Its API key is stored using Windows DPAPI or the macOS Keychain.
 - Audio is not stored as a recording library.
 - Internet access is needed for installation, dependencies, and model downloads.
 
 Models are stored locally in:
 
-%LOCALAPPDATA%\Maicer\models
+Windows: `%LOCALAPPDATA%\Maicer\models`
+
+macOS: ~/Library/Application Support/Maicer/models
 
 Limitations
 
@@ -103,7 +145,7 @@ Limitations
 - Terminal commands are pasted, never executed automatically.
 - Rich and non-text clipboard formats are not guaranteed to be preserved.
 
-Project status: The source code and installer are implemented, but complete Windows end-to-end testing has not yet been performed. Windows compatibility and application integrations still need validation.
+Project status: Windows and macOS packaging are provided. Complete end-to-end testing on both operating systems and application integrations still need validation.
 
 Contributing & Bug Reports
 
@@ -111,7 +153,7 @@ Found a bug or want to help test Maicer?
 
 "Report an issue on GitHub" (https://github.com/AIShivamRajput/Maicer-First-Version/issues).
 
-Please include your Windows version, reproduction steps, and any relevant error messages. Avoid sharing private code or sensitive recordings.
+Please include your operating system and version, reproduction steps, and any relevant error messages. Avoid sharing private code or sensitive recordings.
 
 License
 

@@ -6,6 +6,7 @@ import logging
 import json
 import os
 import re
+import sys
 import tempfile
 import threading
 import urllib.error
@@ -16,7 +17,10 @@ from pathlib import Path
 
 import numpy as np
 
-from injector import WindowContext
+if sys.platform == "darwin":
+    from injector_macos import WindowContext
+else:
+    from injector import WindowContext
 from model_manager import ModelManager, ProgressCallback
 
 logger = logging.getLogger(__name__)

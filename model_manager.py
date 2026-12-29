@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import sys
 import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable
@@ -51,7 +52,10 @@ class ModelManager:
 
     def __init__(self) -> None:
         local_app_data = os.environ.get("LOCALAPPDATA")
-        base = Path(local_app_data) if local_app_data else Path.home() / "AppData" / "Local"
+        if sys.platform == "darwin":
+            base = Path.home() / "Library" / "Application Support"
+        else:
+            base = Path(local_app_data) if local_app_data else Path.home() / "AppData" / "Local"
         self.settings_dir = base / "Maicer"
         self.settings_path = self.settings_dir / "settings.json"
         self.settings = self._load_settings()
@@ -93,6 +97,12 @@ class ModelManager:
             if not isinstance(saved, dict):
                 raise ValueError("Settings must contain a JSON object.")
             settings.update({key: value for key, value in saved.items() if key in settings})
+            if saved.get("endpoint_api_key_keychain"):
+                import keyring
+
+                settings["endpoint_api_key"] = (
+                    keyring.get_password("com.maicer.ai", "endpoint_api_key") or ""
+                )
             protected_key = saved.get("endpoint_api_key_protected")
             if protected_key:
                 settings["endpoint_api_key"] = self._unprotect_api_key(protected_key)
@@ -108,7 +118,21 @@ class ModelManager:
         self._validate_settings(updated)
         saved = updated.copy()
         api_key = str(saved.pop("endpoint_api_key", "") or "")
-        saved["endpoint_api_key_protected"] = self._protect_api_key(api_key) if api_key else ""
+        if sys.platform == "darwin":
+            import keyring
+
+            if api_key:
+                keyring.set_password("com.maicer.ai", "endpoint_api_key", api_key)
+            else:
+                existing_key = keyring.get_password("com.maicer.ai", "endpoint_api_key")
+                if existing_key:
+                    keyring.delete_password("com.maicer.ai", "endpoint_api_key")
+            saved["endpoint_api_key"] = ""
+            saved["endpoint_api_key_keychain"] = bool(api_key)
+        else:
+            saved["endpoint_api_key_protected"] = (
+                self._protect_api_key(api_key) if api_key else ""
+            )
         self.settings_dir.mkdir(parents=True, exist_ok=True)
         temp_path = self.settings_path.with_suffix(".json.tmp")
         temp_path.write_text(json.dumps(saved, indent=2), encoding="utf-8")

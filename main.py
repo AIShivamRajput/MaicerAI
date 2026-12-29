@@ -1,4 +1,4 @@
-"""Windows tray application entry point."""
+"""Maicer tray application entry point."""
 
 from __future__ import annotations
 
@@ -38,8 +38,40 @@ class MaicerApp:
         self._create_status_dot()
         self._create_progress_window()
         self.root.after(80, self._drain_events)
+        if sys.platform == "darwin":
+            self._request_macos_accessibility()
         self._start_tray()
         threading.Thread(target=self._prepare_models, daemon=True).start()
+
+    def _request_macos_accessibility(self) -> None:
+        try:
+            from injector_macos import request_accessibility_permission
+
+            if not request_accessibility_permission():
+                self.root.after(5000, self._check_macos_accessibility)
+        except Exception as error:
+            logger.exception("Could not request macOS Accessibility permission")
+            error_message = str(error)
+            self.root.after(
+                500,
+                lambda: messagebox.showwarning(
+                    "Accessibility permission",
+                    f"Maicer could not request Accessibility permission: {error_message}",
+                    parent=self.root,
+                ),
+            )
+
+    def _check_macos_accessibility(self) -> None:
+        from injector_macos import accessibility_permission_granted
+
+        if not accessibility_permission_granted():
+            messagebox.showwarning(
+                "Accessibility permission required",
+                "Maicer needs Accessibility permission for global hotkeys "
+                "and text insertion. Enable Maicer in System Settings > "
+                "Privacy & Security > Accessibility, then restart Maicer.",
+                parent=self.root,
+            )
 
     def run(self) -> None:
         self.root.mainloop()
@@ -297,6 +329,8 @@ class MaicerApp:
         self.models.models_dir.mkdir(parents=True, exist_ok=True)
         if sys.platform == "win32":
             os.startfile(str(self.models.models_dir))
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", str(self.models.models_dir)])
         else:
             subprocess.Popen(["xdg-open", str(self.models.models_dir)])
 

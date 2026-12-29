@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+import sys
 import threading
 import time
 from collections.abc import Callable, Mapping
@@ -14,14 +15,26 @@ import sounddevice as sd
 from pynput import keyboard
 
 from engine import VoiceEngine
-from injector import (
-    StreamingTextInjector,
-    WindowContext,
-    capture_selected_text,
-    get_active_window_context,
-    get_last_pasted_text,
-    undo_last_paste,
-)
+if sys.platform == "darwin":
+    from injector_macos import (
+        StreamingTextInjector,
+        WindowContext,
+        capture_selected_text,
+        get_active_window_context,
+        get_last_pasted_text,
+        request_microphone_access,
+        restore_target_application,
+        undo_last_paste,
+    )
+else:
+    from injector import (
+        StreamingTextInjector,
+        WindowContext,
+        capture_selected_text,
+        get_active_window_context,
+        get_last_pasted_text,
+        undo_last_paste,
+    )
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +89,7 @@ class AudioHotkey:
         self._lock = threading.Lock()
         self._recording_context: WindowContext | None = None
         self._selected_text: str | None = None
+        self._microphone_permission_pending = False
         self._recording_mode: Literal["plain", "code", "smart"] = "plain"
         self._replace_previous_block = False
         self._pressed_key = None
@@ -132,6 +146,7 @@ class AudioHotkey:
             self._chunks = []
             self._recording_context = None
             self._selected_text = None
+            self._microphone_permission_pending = False
             self._replace_previous_block = False
             self._pressed_key = None
             stream, self._stream = self._stream, None
@@ -214,25 +229,88 @@ class AudioHotkey:
             self._recording_mode = mode
             self._replace_previous_block = replace_previous_block
             self._pressed_key = key
-            try:
-                self._stream = sd.InputStream(
-                    samplerate=self.SAMPLE_RATE,
-                    channels=1,
-                    dtype="float32",
-                    device=self._microphone_device,
-                    callback=self._capture_audio,
-                )
-                self._stream.start()
-            except Exception as error:
-                self._pressed = False
+            if sys.platform == "darwin":
+                self._microphone_permission_pending = True
+                request_permission = True
+            else:
+                request_permission = False
+            if request_permission:
                 self._stream = None
+            else:
+                try:
+                    self._start_audio_stream_locked()
+                except Exception as error:
+                    logger.exception("Microphone could not start")
+                    self._on_error(f"Microphone could not start: {error}")
+                    return
+        if request_permission:
+            try:
+                request_microphone_access(self._on_microphone_permission_result)
+            except Exception as error:
+                logger.exception("Could not request macOS microphone permission")
+                self._on_microphone_permission_result(False, error)
+            return
+        self._announce_recording_started(mode)
+
+    def _start_audio_stream_locked(self) -> None:
+        try:
+            self._stream = sd.InputStream(
+                samplerate=self.SAMPLE_RATE,
+                channels=1,
+                dtype="float32",
+                device=self._microphone_device,
+                callback=self._capture_audio,
+            )
+            self._stream.start()
+        except Exception:
+            self._pressed = False
+            self._stream = None
+            self._pressed_key = None
+            self._recording_context = None
+            self._selected_text = None
+            self._microphone_permission_pending = False
+            self._replace_previous_block = False
+            raise
+
+    def _on_microphone_permission_result(
+        self, granted: bool, error: Exception | None = None
+    ) -> None:
+        mode = self._recording_mode
+        with self._lock:
+            if not self._pressed or not self._microphone_permission_pending:
+                return
+            self._microphone_permission_pending = False
+            if not granted:
+                self._pressed = False
                 self._pressed_key = None
                 self._recording_context = None
                 self._selected_text = None
                 self._replace_previous_block = False
-                logger.exception("Microphone could not start")
-                self._on_error(f"Microphone could not start: {error}")
-                return
+            else:
+                self._pressed_at = time.monotonic()
+                try:
+                    self._start_audio_stream_locked()
+                except Exception as stream_error:
+                    error = stream_error
+                    granted = False
+        if not granted:
+            if error:
+                message = f"Microphone access could not be started: {error}"
+            else:
+                message = (
+                    "Microphone access is not allowed. Enable Maicer under "
+                    "System Settings > Privacy & Security > Microphone, then try again."
+                )
+            logger.error(message)
+            self._on_error(message)
+            self._send_preview("")
+            self._on_state("idle")
+            return
+        self._announce_recording_started(mode)
+
+    def _announce_recording_started(
+        self, mode: Literal["plain", "code", "smart"]
+    ) -> None:
         self._on_state("code" if mode == "code" else "listening")
         self._beep(880)
         self._preview_thread = threading.Thread(target=self._preview_loop, daemon=True)
@@ -244,13 +322,32 @@ class AudioHotkey:
                 self._action_keys_down.discard(key)
             if not self._pressed or key != self._pressed_key:
                 return
-            held_for = time.monotonic() - self._pressed_at
-            self._pressed = False
-            self._preview_stop.set()
-            self._pressed_key = None
-            stream = self._stream
-            self._stream = None
-            chunks, self._chunks = self._chunks, []
+            if self._microphone_permission_pending:
+                self._pressed = False
+                self._microphone_permission_pending = False
+                self._preview_stop.set()
+                self._pressed_key = None
+                self._recording_context = None
+                self._selected_text = None
+                self._replace_previous_block = False
+                pending_permission = True
+            else:
+                pending_permission = False
+            if pending_permission:
+                stream = None
+                chunks = []
+                held_for = 0.0
+            else:
+                held_for = time.monotonic() - self._pressed_at
+                self._pressed = False
+                self._preview_stop.set()
+                self._pressed_key = None
+                stream = self._stream
+                self._stream = None
+                chunks, self._chunks = self._chunks, []
+        if pending_permission:
+            self._on_state("idle")
+            return
         try:
             if stream:
                 stream.stop()
@@ -378,6 +475,8 @@ class AudioHotkey:
     ) -> None:
         injector: StreamingTextInjector | None = None
         try:
+            if sys.platform == "darwin" and recording_context:
+                restore_target_application(recording_context)
             context = get_active_window_context()
             if (
                 selected_text
@@ -397,7 +496,15 @@ class AudioHotkey:
                         or (recording_mode == "smart" and context.is_code_target)
                     )
                     and context.process_name.casefold()
-                    not in {"windowsterminal.exe", "powershell.exe", "pwsh.exe", "cmd.exe"}
+                    not in {
+                        "windowsterminal.exe",
+                        "powershell.exe",
+                        "pwsh.exe",
+                        "cmd.exe",
+                        "com.apple.terminal",
+                        "com.googlecode.iterm2",
+                        "dev.warp.warp-stable",
+                    }
                 ),
             )
             text = self._engine.process(
@@ -465,6 +572,11 @@ class AudioHotkey:
     def _beep(frequency: int) -> None:
         def play() -> None:
             try:
+                if sys.platform == "darwin":
+                    from AppKit import NSBeep
+
+                    NSBeep()
+                    return
                 import winsound
 
                 winsound.Beep(frequency, 45)
